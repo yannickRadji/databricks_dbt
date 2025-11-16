@@ -1,0 +1,16 @@
+sources:
+  - name: national_convergence
+    description: >
+      The target schema where transformed and converged data from Region 1 and Region 2
+      is stored after the DBT pipeline.
+    database: dbt
+    schema: convergence
+    tables:
+      - name: mapping_blood_types
+        description: "Table for business transcode values."
+        columns:
+          - name: standardized_value
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: ["O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-"]

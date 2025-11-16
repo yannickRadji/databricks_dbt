@@ -1,0 +1,89 @@
+version: 2
+
+models:
+  - name: convergence_patients
+    description: "Converged patient data from Regions 1 and 2, deduplicated based on first name, last name, and birth date. The oldest start date is retained for duplicate patients."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - first_name
+              - last_name
+              - birth_date
+
+    columns:
+      - name: patient_id
+        description: "National unique identifier for each patient."
+        data_tests:
+          - not_null
+          - unique
+
+  - name: convergence_analyses
+    description: "Converged analyses data from Regions 1 and 2, with unique analysis IDs and standardized blood group format."
+    data_tests:
+      - count_match:
+          arguments:
+            region1_raw: region1_raw_analyses
+            region2_raw: region2_raw_analyses
+
+    columns:
+      - name: analysis_id
+        description: "National unique identifier for each analysis."
+        data_tests:
+          - not_null
+          - unique
+
+      - name: patient_id
+        description: "National identifier linking the analysis to a specific patient."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('convergence_patients')
+                field: patient_id
+
+      - name: blood_group
+        description: "Standardized blood group of the patient."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-"]
+
+  - name: convergence_delivrances
+    description: "Converged deliverances data from Regions 1 and 2, with unique deliverance IDs, standardized blood group format, and volume converted to milliliters."
+    data_tests:
+      - count_match:
+          arguments:
+            region1_raw: region1_raw_delivrances
+            region2_raw: region2_raw_delivrances
+
+    columns:
+      - name: delivrance_id
+        description: "National unique identifier for each deliverance."
+        data_tests:
+          - not_null
+          - unique
+
+      - name: patient_id
+        description: "National identifier linking the deliverance to a specific patient."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('convergence_patients')
+                field: patient_id
+
+      - name: blood_type
+        description: "Standardized blood type involved in the deliverance."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-"]
+
+      - name: volume_ml
+        description: "Volume in milliliters delivered during the procedure."
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "> 1"

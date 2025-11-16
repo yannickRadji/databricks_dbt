@@ -1,0 +1,19 @@
+name: 'regional_data_convergence'
+version: '1.0.0'
+config-version: 2
+profile: "databricks"
+require-dbt-version: [">=1.9.9", "<1.11.0"]
+
+models:
+  regional_data_convergence:
+    +persist_docs: { relation: true, columns: true }
+    +pre-hook:
+      - "INSERT INTO audit.logs (event, timestamp) SELECT '# Delta model: {{ this.name }}',  CURRENT_TIMESTAMP()"
+    +post-hook:
+      - "INSERT INTO audit.logs (event, timestamp, new_rows) SELECT '# Full model: {{ this.name }}', CURRENT_TIMESTAMP(), COUNT(*) FROM {{ this }};"
+    staging:
+      +schema: staging
+      +materialized: view
+    marts:
+      +schema: convergence
+      +materialized: table
